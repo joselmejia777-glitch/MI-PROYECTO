@@ -636,6 +636,258 @@ app.get('/admin/empleados', permitirRoles('administrador'), async (req, res) => 
         res.status(500).json({ mensaje: 'Error al listar empleados', error: error.message });
     }
 });
+
+// ============================================================
+// LISTA DE MÉDICOS ACTIVOS (recepcionista y administrador)
+// Filtro opcional: ?especialidad=Odontologia
+// ============================================================
+app.get('/medicos', permitirRoles('empleado', 'administrador'), async (req, res) => {
+    try {
+        const { especialidad } = req.query;
+
+        let sql = `SELECT id_empleado, CONCAT(nombres, ' ', apellidos) AS nombre, especialidad
+                   FROM empleados
+                   WHERE rol = 'medico' AND estado = 'activo'`;
+        const params = [];
+
+        if (especialidad) {
+            sql += ' AND especialidad = ?';
+            params.push(especialidad);
+        }
+
+        sql += ' ORDER BY nombres';
+
+        const [filas] = await conexion.query(sql, params);
+        res.json(filas);
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ mensaje: 'Error al consultar los médicos', error: error.message });
+    }
+});
+
+// ============================================================
+// AGENDAR LA CITA DE UNA REMISIÓN (recepcionista y administrador)
+// Crea la cita con el especialista y marca la remisión como agendada
+// ============================================================
+app.post('/remisiones/:id/agendar', permitirRoles('empleado', 'administrador'), async (req, res) => {
+    try {
+        const idRemision = Number(req.params.id);
+        const { id_medico, fecha, hora, canal } = req.body;
+
+        // 1. Validar datos
+        if (!id_medico || !fecha || !hora || !canal) {
+            return res.status(400).json({ mensaje: 'Faltan datos: médico, fecha, hora y canal' });
+        }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !/^\d{2}:\d{2}$/.test(hora)) {
+            return res.status(400).json({ mensaje: 'Usa el formato fecha AAAA-MM-DD y hora HH:MM' });
+        }
+        if (!['telefono', 'presencial', 'web'].includes(canal)) {
+            return res.status(400).json({ mensaje: "El canal debe ser 'telefono', 'presencial' o 'web'" });
+        }
+
+        const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+        if (fecha < hoy) {
+            return res.status(400).json({ mensaje: 'La fecha no puede estar en el pasado' });
+        }
+
+        // 2. La remisión debe existir y seguir pendiente
+        const [remisiones] = await conexion.query(
+            'SELECT id_remision, id_paciente, especialidad, motivo, estado FROM remisiones WHERE id_remision = ?',
+            [idRemision]
+        );
+        if (remisiones.length === 0) {
+            return res.status(404).json({ mensaje: 'La remisión no existe' });
+        }
+        const remision = remisiones[0];
+
+        if (remision.estado !== 'pendiente') {
+            return res.status(409).json({ mensaje: 'Esta remisión ya fue agendada' });
+        }
+
+        // 3. El médico debe estar activo y ser de la especialidad remitida
+        const [medicos] = await conexion.query(
+            `SELECT id_empleado, especialidad FROM empleados
+             WHERE id_empleado = ? AND rol = 'medico' AND estado = 'activo'`,
+            [id_medico]
+        );
+        if (medicos.length === 0) {
+            return res.status(400).json({ mensaje: 'El médico no existe o no está activo' });
+        }
+        if (medicos[0].especialidad !== remision.especialidad) {
+            return res.status(400).json({ mensaje: 'El médico no es de la especialidad remitida' });
+        }
+
+        // 4. Datos del paciente para la cita
+        const [pacientes] = await conexion.query(
+            'SELECT numero_documento, nombres, apellidos, telefono, correo FROM pacientes WHERE id_paciente = ?',
+            [remision.id_paciente]
+        );
+        if (pacientes.length === 0) {
+            return res.status(404).json({ mensaje: 'El paciente de la remisión ya no existe' });
+        }
+        const paciente = pacientes[0];
+
+        // 5. Aviso de choque: el médico no puede tener dos citas a la misma hora
+        const [choque] = await conexion.query(
+            `SELECT id_cita FROM citas
+             WHERE id_medico = ? AND fecha = ? AND hora = ? AND estado <> 'Cancelada'`,
+            [id_medico, fecha, hora + ':00']
+        );
+        if (choque.length > 0) {
+            return res.status(409).json({ mensaje: 'El médico ya tiene una cita a esa fecha y hora' });
+        }
+
+        // 6. Crear la cita y marcar la remisión como agendada
+        const [resultado] = await conexion.query(
+            `INSERT INTO citas
+             (identificacion, nombre, celular, correo, fecha, hora, servicio, estado, motivo, canal, id_medico, id_paciente)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 'Programada', ?, ?, ?, ?)`,
+            [paciente.numero_documento, paciente.nombres + ' ' + paciente.apellidos,
+             paciente.telefono || '', paciente.correo || '', fecha, hora + ':00',
+             remision.especialidad, remision.motivo, canal, id_medico, remision.id_paciente]
+        );
+
+        await conexion.query(
+            "UPDATE remisiones SET estado = 'agendada' WHERE id_remision = ?",
+            [idRemision]
+        );
+
+        res.status(201).json({
+            mensaje: 'Cita con el especialista agendada correctamente',
+            id_cita: resultado.insertId
+        });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ mensaje: 'Error al agendar la cita', error: error.message });
+    }
+});
+
+// ============================================================
+// TRATAMIENTOS Y MEDICAMENTOS
+// ============================================================
+
+// El médico registra un medicamento o tratamiento en una cita suya
+app.post('/tratamientos', permitirRoles('medico'), async (req, res) => {
+    try {
+        const { id_cita, tipo, nombre, dosis, frecuencia, duracion, indicaciones } = req.body;
+
+        // 1. Validar datos
+        if (!id_cita || !tipo || !nombre) {
+            return res.status(400).json({ mensaje: 'Faltan datos: id_cita, tipo y nombre' });
+        }
+        if (!['medicamento', 'tratamiento'].includes(tipo)) {
+            return res.status(400).json({ mensaje: "El tipo debe ser 'medicamento' o 'tratamiento'" });
+        }
+        if (nombre.trim().length < 2 || nombre.length > 150) {
+            return res.status(400).json({ mensaje: 'El nombre debe tener entre 2 y 150 caracteres' });
+        }
+
+        // 2. La cita debe existir y ser de este médico
+        const [citas] = await conexion.query(
+            'SELECT id_cita, id_paciente, id_medico, estado FROM citas WHERE id_cita = ?',
+            [id_cita]
+        );
+        if (citas.length === 0) {
+            return res.status(404).json({ mensaje: 'La cita no existe' });
+        }
+        const cita = citas[0];
+
+        if (cita.id_medico !== req.usuario.id) {
+            return res.status(403).json({ mensaje: 'Esta cita no es tuya' });
+        }
+        if (!cita.id_paciente) {
+            return res.status(400).json({ mensaje: 'La cita no está vinculada a un paciente registrado' });
+        }
+        if (cita.estado === 'Cancelada') {
+            return res.status(409).json({ mensaje: 'No se puede registrar en una cita cancelada' });
+        }
+
+        // 3. Guardar
+        const [resultado] = await conexion.query(
+            `INSERT INTO tratamientos
+             (id_cita, id_paciente, id_medico, tipo, nombre, dosis, frecuencia, duracion, indicaciones)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [id_cita, cita.id_paciente, req.usuario.id, tipo, nombre.trim(),
+             dosis || null, frecuencia || null, duracion || null, indicaciones || null]
+        );
+
+        res.status(201).json({
+            mensaje: tipo === 'medicamento' ? 'Medicamento registrado' : 'Tratamiento registrado',
+            id_tratamiento: resultado.insertId
+        });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ mensaje: 'Error al registrar el tratamiento', error: error.message });
+    }
+});
+
+// El médico ve lo registrado en una de sus citas
+app.get('/tratamientos/cita/:id', permitirRoles('medico'), async (req, res) => {
+    try {
+        const idCita = Number(req.params.id);
+
+        const [citas] = await conexion.query(
+            'SELECT id_medico FROM citas WHERE id_cita = ?',
+            [idCita]
+        );
+        if (citas.length === 0) {
+            return res.status(404).json({ mensaje: 'La cita no existe' });
+        }
+        if (citas[0].id_medico !== req.usuario.id) {
+            return res.status(403).json({ mensaje: 'Esta cita no es tuya' });
+        }
+
+        const [filas] = await conexion.query(
+            `SELECT id_tratamiento, tipo, nombre, dosis, frecuencia, duracion, indicaciones, estado,
+                    DATE_FORMAT(fecha_registro, '%Y-%m-%d %H:%i') AS fecha_registro
+             FROM tratamientos
+             WHERE id_cita = ?
+             ORDER BY fecha_registro DESC`,
+            [idCita]
+        );
+        res.json(filas);
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ mensaje: 'Error al consultar los tratamientos', error: error.message });
+    }
+});
+
+// El paciente ve sus propios medicamentos y tratamientos
+// Filtro opcional: ?estado=activo
+app.get('/mis-tratamientos', permitirRoles('paciente'), async (req, res) => {
+    try {
+        const { estado } = req.query;
+
+        let sql = `
+            SELECT t.id_tratamiento, t.tipo, t.nombre, t.dosis, t.frecuencia, t.duracion,
+                   t.indicaciones, t.estado,
+                   DATE_FORMAT(t.fecha_registro, '%Y-%m-%d') AS fecha_registro,
+                   CONCAT(e.nombres, ' ', e.apellidos) AS medico, e.especialidad
+            FROM tratamientos t
+            JOIN empleados e ON e.id_empleado = t.id_medico
+            WHERE t.id_paciente = ?`;
+        const params = [req.usuario.id];
+
+        if (estado) {
+            sql += ' AND t.estado = ?';
+            params.push(estado);
+        }
+
+        sql += ' ORDER BY t.fecha_registro DESC';
+
+        const [filas] = await conexion.query(sql, params);
+        res.json(filas);
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ mensaje: 'Error al consultar tus tratamientos', error: error.message });
+    }
+});
+
 // Configurar el puerto del servidor
 const PORT = 10000;
 
