@@ -15,7 +15,7 @@
     .logo { background: #1e4f9c; color: #fff; font-weight: bold; padding: 8px 14px; border-radius: 4px; }
     .header button { background: #fff; border: 1px solid #333; padding: 6px 12px;
                      font-weight: bold; cursor: pointer; border-radius: 3px; }
-        .acciones { display: flex; gap: 10px; align-items: center; }
+    .acciones { display: flex; gap: 10px; align-items: center; }
     .btn-inicio { background: #fff; border: 1px solid #333; padding: 6px 12px;
                   font-weight: bold; font-size: 13.33px; border-radius: 3px;
                   color: #000; text-decoration: none; }
@@ -54,11 +54,26 @@
     .tarjeta:hover { border-color: #87CEEB; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
     .tarjeta span.i { font-size: 26px; }
     .tarjeta b { font-size: 14px; font-weight: 600; }
+
+    /* Mis medicamentos y tratamientos */
+    .mis-trat { max-width: 1100px; margin: 0 auto; padding: 0 30px 50px; }
+    .mis-trat h3 { font-size: 15px; }
+    .filtro-trat { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+    .filtro-trat button { background: #fff; border: 1px solid #999; padding: 6px 14px;
+                          border-radius: 16px; cursor: pointer; font-size: 13px; }
+    .filtro-trat button.activo { background: #87CEEB; border-color: #87CEEB; font-weight: bold; }
+    .lista-trat { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .item-trat { border: 1px solid #ccc; border-radius: 6px; padding: 14px; background: #fff; }
+    .item-trat .titulo { font-weight: bold; font-size: 15px; }
+    .item-trat .etiqueta { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 10px;
+                           background: #87CEEB; margin-left: 6px; font-weight: normal; }
+    .item-trat .linea { color: #555; font-size: 14px; margin-top: 4px; }
+    .sin-trat { color: #777; font-size: 14px; padding: 10px 0; }
   </style>
 </head>
 <body>
 
-    <div class="header">
+  <div class="header">
     <div class="logo">PRO SALUD</div>
     <div class="acciones">
       <a class="btn-inicio" href="../index.html">Inicio</a>
@@ -74,7 +89,7 @@
     <div style="margin-left:auto"><b>Prosalud 2026</b></div>
   </div>
 
-    <div class="breadcrumb"><a href="../index.html">Inicio</a></div>
+  <div class="breadcrumb"><a href="../index.html">Inicio</a></div>
 
   <div class="contenedor">
     <div class="saludo">
@@ -106,13 +121,27 @@
       <a class="tarjeta" href="citas.html"><span class="i">📅</span><b>Solicitud y cancelación citas médico general</b></a>
       <a class="tarjeta" href="citas.html"><span class="i">✅</span><b>Solicitud y cancelación citas ayudas diagnósticas</b></a>
       <a class="tarjeta" href="#"><span class="i">📋</span><b>Historia clínica</b></a>
-      <a class="tarjeta" href="#"><span class="i">💊</span><b>Medicamentos</b></a>
+      <a class="tarjeta" href="#mis-tratamientos"><span class="i">💊</span><b>Medicamentos</b></a>
     </div>
   </div>
 
+  <div class="mis-trat" id="mis-tratamientos">
+    <h3>Mis medicamentos y tratamientos</h3>
+    <div class="filtro-trat">
+      <button class="activo" data-estado="">Todos</button>
+      <button data-estado="activo">Activos</button>
+    </div>
+    <div class="lista-trat" id="listaTrat"></div>
+    <div class="sin-trat" id="mensajeTrat"></div>
+  </div>
+
   <script>
+    const API_URL = 'https://mi-proyecto-y2me.onrender.com';
+
     // Leer los datos guardados al iniciar sesión
     const datos = sessionStorage.getItem('paciente');
+    const token = sessionStorage.getItem('token');
+
     if (!datos) {
       window.location.href = 'login.html';   // si no hay sesión, vuelve al login
     } else {
@@ -121,9 +150,94 @@
     }
 
     document.getElementById('btnSalir').addEventListener('click', () => {
-      sessionStorage.removeItem('paciente');
+      sessionStorage.clear();
       window.location.href = '../index.html';
     });
+
+    // ---------- Mis medicamentos y tratamientos ----------
+    const listaTrat = document.getElementById('listaTrat');
+    const mensajeTrat = document.getElementById('mensajeTrat');
+
+    function agregarLinea(contenedor, texto) {
+      if (!texto) return;
+      const linea = document.createElement('div');
+      linea.className = 'linea';
+      linea.textContent = texto;
+      contenedor.appendChild(linea);
+    }
+
+    async function cargarTratamientos(estado) {
+      listaTrat.innerHTML = '';
+      mensajeTrat.textContent = 'Cargando...';
+
+      if (!token) {
+        mensajeTrat.textContent = 'Cierra sesión y vuelve a iniciar para ver tus medicamentos.';
+        return;
+      }
+
+      const params = new URLSearchParams();
+      if (estado) params.append('estado', estado);
+
+      try {
+        const respuesta = await fetch(API_URL + '/mis-tratamientos?' + params.toString(), {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+
+        if (respuesta.status === 401) {
+          sessionStorage.clear();
+          window.location.href = 'login.html';
+          return;
+        }
+
+        const filas = await respuesta.json();
+
+        if (!respuesta.ok) {
+          mensajeTrat.textContent = filas.mensaje || 'No se pudo cargar la información';
+          return;
+        }
+
+        if (filas.length === 0) {
+          mensajeTrat.textContent = 'Todavía no tienes medicamentos ni tratamientos registrados.';
+          return;
+        }
+
+        mensajeTrat.textContent = '';
+
+        filas.forEach((t) => {
+          const item = document.createElement('div');
+          item.className = 'item-trat';
+
+          const titulo = document.createElement('div');
+          titulo.className = 'titulo';
+          titulo.textContent = t.nombre;
+          const etiqueta = document.createElement('span');
+          etiqueta.className = 'etiqueta';
+          etiqueta.textContent = t.tipo === 'medicamento' ? 'Medicamento' : 'Tratamiento';
+          titulo.appendChild(etiqueta);
+          item.appendChild(titulo);
+
+          agregarLinea(item, [t.dosis, t.frecuencia].filter(Boolean).join(' — '));
+          if (t.duracion) agregarLinea(item, 'Duración: ' + t.duracion);
+          if (t.indicaciones) agregarLinea(item, 'Indicaciones: ' + t.indicaciones);
+          agregarLinea(item, 'Médico: ' + t.medico + ' (' + t.especialidad + ')');
+          agregarLinea(item, 'Registrado: ' + t.fecha_registro + ' · Estado: ' + t.estado);
+
+          listaTrat.appendChild(item);
+        });
+      } catch (error) {
+        mensajeTrat.textContent = 'No se pudo conectar con el servidor';
+      }
+    }
+
+    document.querySelectorAll('.filtro-trat button').forEach((boton) => {
+      boton.addEventListener('click', () => {
+        document.querySelectorAll('.filtro-trat button').forEach((b) => b.classList.remove('activo'));
+        boton.classList.add('activo');
+        cargarTratamientos(boton.dataset.estado);
+      });
+    });
+
+    cargarTratamientos('');
   </script>
 </body>
 </html>
