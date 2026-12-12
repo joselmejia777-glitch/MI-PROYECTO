@@ -55,6 +55,41 @@
     .tarjeta span.i { font-size: 26px; }
     .tarjeta b { font-size: 14px; font-weight: 600; }
 
+    /* Mis citas */
+    .mis-citas { max-width: 1100px; margin: 0 auto; padding: 0 30px 40px; }
+    .mis-citas h3 { font-size: 15px; }
+    #avisoCitas { font-size: 14px; min-height: 18px; margin-bottom: 10px; }
+    .tabla-wrap { overflow-x: auto; }
+    .tabla-citas { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .tabla-citas th, .tabla-citas td { padding: 10px; text-align: left;
+                                       border-bottom: 1px solid #e3e3e3; white-space: nowrap; }
+    .tabla-citas th { background: #eaf6fc; }
+    .btn-reprog { background: #87CEEB; border: none; padding: 7px 12px; border-radius: 6px;
+                  font-weight: bold; cursor: pointer; }
+    .sin-citas { color: #777; font-size: 14px; padding: 10px 0; }
+    .ok { color: #1e8e3e; font-weight: bold; }
+    .error { color: #c0392b; font-weight: bold; }
+
+    /* Ventana de reprogramar */
+    #fondoCita { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.5);
+                 align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
+    #fondoCita.activo { display: flex; }
+    .modal { background: #fff; padding: 24px; border-radius: 14px; width: 100%; max-width: 400px;
+             box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+    .modal h3 { margin: 0 0 6px; font-size: 18px; }
+    .modal .detalle { color: #555; font-size: 14px; margin-bottom: 14px; }
+    .modal .campo { margin-bottom: 12px; }
+    .modal label { font-size: 13px; color: #555; display: block; margin-bottom: 4px; }
+    .modal input, .modal select { width: 100%; padding: 10px; border: 1px solid #999;
+                                  border-radius: 6px; font-size: 15px; font-family: inherit; }
+    .modal .nota { font-size: 12px; color: #777; margin-top: 4px; }
+    .modal .botones { display: flex; gap: 8px; margin-top: 16px; }
+    .modal .botones button { flex: 1; padding: 11px; border: none; border-radius: 8px;
+                             font-weight: bold; cursor: pointer; }
+    #btnGuardarCita { background: #87CEEB; }
+    #btnCancelarCita { background: #ddd; }
+    #mensajeCita { font-size: 14px; min-height: 18px; margin-top: 8px; }
+
     /* Mis medicamentos y tratamientos */
     .mis-trat { max-width: 1100px; margin: 0 auto; padding: 0 30px 50px; }
     .mis-trat h3 { font-size: 15px; }
@@ -120,9 +155,26 @@
     <div class="grid">
       <a class="tarjeta" href="citas.html"><span class="i">📅</span><b>Solicitud y cancelación citas médico general</b></a>
       <a class="tarjeta" href="citas.html"><span class="i">✅</span><b>Solicitud y cancelación citas ayudas diagnósticas</b></a>
+      <a class="tarjeta" href="#mis-citas"><span class="i">🗓️</span><b>Mis citas</b></a>
       <a class="tarjeta" href="#"><span class="i">📋</span><b>Historia clínica</b></a>
       <a class="tarjeta" href="#mis-tratamientos"><span class="i">💊</span><b>Medicamentos</b></a>
     </div>
+  </div>
+
+  <div class="mis-citas" id="mis-citas">
+    <h3>Mis citas</h3>
+    <div id="avisoCitas"></div>
+    <div class="tabla-wrap">
+      <table class="tabla-citas">
+        <thead>
+          <tr>
+            <th>Fecha</th><th>Hora</th><th>Servicio</th><th>Médico</th><th>Estado</th><th>Acción</th>
+          </tr>
+        </thead>
+        <tbody id="cuerpoCitas"></tbody>
+      </table>
+    </div>
+    <div class="sin-citas" id="mensajeCitas"></div>
   </div>
 
   <div class="mis-trat" id="mis-tratamientos">
@@ -133,6 +185,30 @@
     </div>
     <div class="lista-trat" id="listaTrat"></div>
     <div class="sin-trat" id="mensajeTrat"></div>
+  </div>
+
+  <!-- Ventana para reprogramar una cita -->
+  <div id="fondoCita">
+    <div class="modal">
+      <h3>Reprogramar cita</h3>
+      <div class="detalle" id="detalleCita"></div>
+
+      <div class="campo">
+        <label>Nueva fecha</label>
+        <input type="date" id="cFecha">
+        <div class="nota">Lun-Vie 07:00 a 17:00 | Sáb 08:00 a 12:00 | Dom cerrado</div>
+      </div>
+      <div class="campo">
+        <label>Nueva hora</label>
+        <select id="cHora"></select>
+      </div>
+
+      <div id="mensajeCita"></div>
+      <div class="botones">
+        <button id="btnGuardarCita">Reprogramar</button>
+        <button id="btnCancelarCita">Cancelar</button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -152,6 +228,184 @@
     document.getElementById('btnSalir').addEventListener('click', () => {
       sessionStorage.clear();
       window.location.href = '../index.html';
+    });
+
+    function sesionVencida() {
+      sessionStorage.clear();
+      window.location.href = 'login.html';
+    }
+
+    // ---------- Mis citas ----------
+    const cuerpoCitas = document.getElementById('cuerpoCitas');
+    const mensajeCitas = document.getElementById('mensajeCitas');
+    const avisoCitas = document.getElementById('avisoCitas');
+    const columnasCitas = ['fecha', 'hora', 'servicio', 'medico', 'estado'];
+
+    async function cargarCitas() {
+      cuerpoCitas.innerHTML = '';
+      mensajeCitas.textContent = 'Cargando...';
+
+      if (!token) {
+        mensajeCitas.textContent = 'Cierra sesión y vuelve a iniciar para ver tus citas.';
+        return;
+      }
+
+      try {
+        const respuesta = await fetch(API_URL + '/mis-citas', {
+          headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (respuesta.status === 401) return sesionVencida();
+
+        const citas = await respuesta.json();
+
+        if (!respuesta.ok) {
+          mensajeCitas.textContent = citas.mensaje || 'No se pudieron cargar tus citas';
+          return;
+        }
+
+        if (citas.length === 0) {
+          mensajeCitas.textContent = 'Todavía no tienes citas.';
+          return;
+        }
+
+        mensajeCitas.textContent = '';
+
+        citas.forEach((cita) => {
+          const tr = document.createElement('tr');
+          columnasCitas.forEach((campo) => {
+            const td = document.createElement('td');
+            td.textContent = cita[campo] || (campo === 'medico' ? 'Por asignar' : '');
+            tr.appendChild(td);
+          });
+
+          const tdAccion = document.createElement('td');
+          if (cita.estado !== 'Cancelada' && cita.estado !== 'Atendida') {
+            const boton = document.createElement('button');
+            boton.className = 'btn-reprog';
+            boton.textContent = 'Reprogramar';
+            boton.addEventListener('click', () => abrirModalCita(cita));
+            tdAccion.appendChild(boton);
+          }
+          tr.appendChild(tdAccion);
+
+          cuerpoCitas.appendChild(tr);
+        });
+      } catch (error) {
+        mensajeCitas.textContent = 'No se pudo conectar con el servidor';
+      }
+    }
+
+    // ---------- Ventana de reprogramar ----------
+    const fondoCita = document.getElementById('fondoCita');
+    const mensajeCita = document.getElementById('mensajeCita');
+    const cFecha = document.getElementById('cFecha');
+    const cHora = document.getElementById('cHora');
+    let citaActual = null;
+
+    function fechaHoy() {
+      // AAAA-MM-DD en la zona horaria del computador
+      return new Date().toLocaleDateString('en-CA');
+    }
+
+    // Llena las horas según el día elegido (cada 30 minutos)
+    function llenarHoras() {
+      cHora.innerHTML = '';
+
+      if (!cFecha.value) {
+        const opcion = document.createElement('option');
+        opcion.value = '';
+        opcion.textContent = 'Elige primero la fecha';
+        cHora.appendChild(opcion);
+        return;
+      }
+
+      const dia = new Date(cFecha.value + 'T12:00:00').getDay();   // 0 = domingo, 6 = sábado
+
+      if (dia === 0) {
+        const opcion = document.createElement('option');
+        opcion.value = '';
+        opcion.textContent = 'Los domingos no hay atención';
+        cHora.appendChild(opcion);
+        return;
+      }
+
+      const inicio = dia === 6 ? 8 * 60 : 7 * 60;
+      const fin = dia === 6 ? 12 * 60 : 17 * 60;
+
+      for (let minutos = inicio; minutos < fin; minutos += 30) {
+        const h = String(Math.floor(minutos / 60)).padStart(2, '0');
+        const m = String(minutos % 60).padStart(2, '0');
+        const opcion = document.createElement('option');
+        opcion.value = h + ':' + m;
+        opcion.textContent = h + ':' + m;
+        cHora.appendChild(opcion);
+      }
+    }
+
+    cFecha.addEventListener('change', llenarHoras);
+
+    function abrirModalCita(cita) {
+      citaActual = cita;
+      document.getElementById('detalleCita').textContent =
+        cita.servicio + ' — actualmente el ' + cita.fecha + ' a las ' + cita.hora;
+      cFecha.min = fechaHoy();
+      cFecha.value = '';
+      llenarHoras();
+      mensajeCita.textContent = '';
+      mensajeCita.className = '';
+      fondoCita.classList.add('activo');
+    }
+
+    function cerrarModalCita() {
+      fondoCita.classList.remove('activo');
+      citaActual = null;
+    }
+
+    document.getElementById('btnCancelarCita').addEventListener('click', cerrarModalCita);
+
+    document.getElementById('btnGuardarCita').addEventListener('click', async () => {
+      const fecha = cFecha.value;
+      const hora = cHora.value;
+
+      if (!fecha || !hora) {
+        mensajeCita.className = 'error';
+        mensajeCita.textContent = 'Elige una fecha y una hora válidas.';
+        return;
+      }
+
+      const botonGuardar = document.getElementById('btnGuardarCita');
+      botonGuardar.disabled = true;
+      mensajeCita.className = '';
+      mensajeCita.textContent = 'Guardando...';
+
+      try {
+        const respuesta = await fetch(API_URL + '/mis-citas/' + citaActual.id_cita + '/reprogramar', {
+          method: 'PUT',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + token
+          },
+          body: JSON.stringify({ fecha, hora })
+        });
+        if (respuesta.status === 401) return sesionVencida();
+
+        const resultado = await respuesta.json();
+
+        if (respuesta.ok) {
+          cerrarModalCita();
+          avisoCitas.className = 'ok';
+          avisoCitas.textContent = resultado.mensaje;
+          cargarCitas();
+        } else {
+          mensajeCita.className = 'error';
+          mensajeCita.textContent = resultado.mensaje || 'No se pudo reprogramar la cita';
+        }
+      } catch (error) {
+        mensajeCita.className = 'error';
+        mensajeCita.textContent = 'No se pudo conectar con el servidor';
+      } finally {
+        botonGuardar.disabled = false;
+      }
     });
 
     // ---------- Mis medicamentos y tratamientos ----------
@@ -237,6 +491,7 @@
       });
     });
 
+    cargarCitas();
     cargarTratamientos('');
   </script>
 </body>
