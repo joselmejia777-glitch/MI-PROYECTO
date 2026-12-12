@@ -887,6 +887,129 @@ app.get('/mis-tratamientos', permitirRoles('paciente'), async (req, res) => {
         res.status(500).json({ mensaje: 'Error al consultar tus tratamientos', error: error.message });
     }
 });
+// ============================================================
+// CITAS DEL PACIENTE
+// ============================================================
+
+// El paciente ve sus propias citas
+app.get('/mis-citas', permitirRoles('paciente'), async (req, res) => {
+    try {
+        const [filas] = await conexion.query(
+            `SELECT c.id_cita,
+                    DATE_FORMAT(c.fecha, '%Y-%m-%d') AS fecha,
+                    TIME_FORMAT(c.hora, '%H:%i') AS hora,
+                    c.servicio, c.estado,
+                    CONCAT(e.nombres, ' ', e.apellidos) AS medico
+             FROM citas c
+             LEFT JOIN empleados e ON e.id_empleado = c.id_medico
+             WHERE c.id_paciente = ?
+             ORDER BY c.fecha DESC, c.hora DESC`,
+            [req.usuario.id]
+        );
+        res.json(filas);
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ mensaje: 'Error al consultar tus citas', error: error.message });
+    }
+});
+
+// El paciente reprograma una cita suya
+app.put('/mis-citas/:id/reprogramar', permitirRoles('paciente'), async (req, res) => {
+    try {
+        const idCita = Number(req.params.id);
+        const { fecha, hora } = req.body;
+
+        // 1. Validar formato
+        if (!fecha || !hora) {
+            return res.status(400).json({ mensaje: 'Faltan datos: fecha y hora' });
+        }
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !/^\d{2}:\d{2}$/.test(hora)) {
+            return res.status(400).json({ mensaje: 'Usa el formato fecha AAAA-MM-DD y hora HH:MM' });
+        }
+
+        const fechaNueva = new Date(fecha + 'T12:00:00');
+        if (isNaN(fechaNueva.getTime())) {
+            return res.status(400).json({ mensaje: 'La fecha no es válida' });
+        }
+
+        // 2. No puede ser en el pasado (hora de Colombia)
+        const hoy = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+        const ahora = new Date().toLocaleTimeString('en-GB', {
+            timeZone: 'America/Bogota', hour: '2-digit', minute: '2-digit'
+        });
+        if (fecha < hoy || (fecha === hoy && hora <= ahora)) {
+            return res.status(400).json({ mensaje: 'La nueva fecha y hora deben ser posteriores a este momento' });
+        }
+
+        // 3. Horario de atención: Lun-Vie 07-17, Sáb 08-12, Dom cerrado
+        const dia = fechaNueva.getDay();
+        if (dia === 0) {
+            return res.status(400).json({ mensaje: 'Los domingos no hay atención' });
+        }
+        const abre = dia === 6 ? '08:00' : '07:00';
+        const cierra = dia === 6 ? '12:00' : '17:00';
+        if (hora < abre || hora >= cierra) {
+            return res.status(400).json({
+                mensaje: `Ese día se atiende de ${abre} a ${cierra}`
+            });
+        }
+
+        // 4. La cita debe ser de este paciente
+        const [citas] = await conexion.query(
+            `SELECT id_cita, id_medico, estado,
+                    DATE_FORMAT(fecha, '%Y-%m-%d') AS fecha,
+                    TIME_FORMAT(hora, '%H:%i:%s') AS hora
+             FROM citas WHERE id_cita = ? AND id_paciente = ?`,
+            [idCita, req.usuario.id]
+        );
+        if (citas.length === 0) {
+            return res.status(404).json({ mensaje: 'No encontramos esa cita en tu cuenta' });
+        }
+        const cita = citas[0];
+
+        // 5. No se mueven citas canceladas ni atendidas
+        if (cita.estado === 'Cancelada' || cita.estado === 'Atendida') {
+            return res.status(409).json({ mensaje: `No se puede reprogramar una cita ${cita.estado.toLowerCase()}` });
+        }
+
+        // 6. El médico no puede tener dos citas a la misma hora
+        if (cita.id_medico) {
+            const [choque] = await conexion.query(
+                `SELECT id_cita FROM citas
+                 WHERE id_medico = ? AND fecha = ? AND hora = ?
+                   AND estado <> 'Cancelada' AND id_cita <> ?`,
+                [cita.id_medico, fecha, hora + ':00', idCita]
+            );
+            if (choque.length > 0) {
+                return res.status(409).json({ mensaje: 'Ese horario ya está ocupado. Elige otro.' });
+            }
+        }
+
+        // 7. Guardar el cambio y dejar el historial
+        await conexion.query(
+            `UPDATE citas
+             SET fecha = ?, hora = ?, estado = 'Reprogramada',
+                 motivo = 'Reprogramada por el paciente', canal = 'web'
+             WHERE id_cita = ? AND id_paciente = ?`,
+            [fecha, hora + ':00', idCita, req.usuario.id]
+        );
+
+        await conexion.query(
+            `INSERT INTO citas_historial
+             (id_cita, id_empleado, id_paciente, accion, fecha_anterior, hora_anterior,
+              fecha_nueva, hora_nueva, motivo, canal)
+             VALUES (?, NULL, ?, 'reprogramada', ?, ?, ?, ?, 'Reprogramada por el paciente', 'web')`,
+            [idCita, req.usuario.id, cita.fecha, cita.hora, fecha, hora + ':00']
+        );
+
+        res.json({ mensaje: 'Cita reprogramada correctamente', id_cita: idCita, fecha, hora });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ mensaje: 'Error al reprogramar la cita', error: error.message });
+    }
+});
 
 // Configurar el puerto del servidor
 const PORT = 10000;
