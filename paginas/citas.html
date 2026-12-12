@@ -2,145 +2,23 @@
 <html lang="es">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="google" content="notranslate">
 <title>Asignación de Citas</title>
 
-<!--CSS -->
 <style>
+* { box-sizing: border-box; }
+
 body {
     font-family: Arial, sans-serif;
     background-color: #f5f5f5;
     margin: 0;
+    color: #333;
 }
 
-/* CONTENEDOR */
-.container {
-    width: 80%;
-    margin: 30px auto;
-}
-
-/* TABS */
-.tabs {
-    display: flex;
-}
-
-.tab {
-    padding: 10px 20px;
-    border: 1px solid #999;
-    background-color: #ddd;
-}
-
-.tab.active {
-    background-color: skyblue;
-}
-
-/* CAJAS */
-.box {
-    border: 1px solid #999;
-    padding: 20px;
-    margin-top: 15px;
-    background-color: white;
-}
-
-.box h3 {
-    margin-top: 0;
-    color: #2c5d8a;
-}
-
-/* FILAS */
-.row {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 15px;
-}
-
-/* CAMPOS */
-input, select {
-    padding: 8px;
-    width: 250px;
-}
-
-/* BOTONES */
-.btn {
-    background-color: skyblue;
-    border: none;
-    padding: 10px 20px;
-    cursor: pointer;
-    font-weight: bold;
-}
-
-.btn:hover {
-    background-color: deepskyblue;
-}
-
-/* LOGO IZQUIERDA */
-.logo-lateral {
-    position: fixed;
-    left: 10px;
-    top: 50%;
-    transform: translateY(-50%);
-}
-
-.logo-lateral img {
-    width: 50px;
-}
-
-.tab {
-  flex: 1;
-  padding: 15px;
-  text-align: center;
-  cursor: pointer;
-  background: white;
-  border-right: 1px solid #ddd;
-  transition: 0.3s;
-  font-weight: bold;
-}
-
-.tab:hover {
-  background: #e6f2ff;
-  color: #0077cc;
-}
-
-.tab.active {
-  background: #e6f2ff;
-  color: #0077cc;
-  border-bottom: 3px solid #0077cc;
-}
-
-form {
-  width: 300px;
-  margin-top: 20px;
-}
-
-form input {
-  width: 100%;
-  padding: 10px;
-  margin: 5px 0;
-}
-
-form button {
-  width: 100%;
-  padding: 10px;
-  background: #0077cc;
-  color: white;
-  border: none;
-  cursor: pointer;
-}
-
-form button:hover {
-  background: #005fa3;
-}
-</style>
-
-</head>
-
-<!--HTML -->
-<body>
-<style>
-  .barra-inicio {
-    max-width: 1280px;
-    margin: 15px auto 0;
-  }
-  .btn-inicio {
+/* BOTÓN INICIO */
+.barra-inicio { max-width: 1280px; margin: 15px auto 0; padding: 0 16px; }
+.btn-inicio {
     display: inline-block;
     background: #87CEEB;
     color: #000;
@@ -149,266 +27,472 @@ form button:hover {
     text-decoration: none;
     padding: 10px 24px;
     border-radius: 4px;
-  }
-  .btn-inicio:hover {
-    background: #6ec0e3;
-  }
-</style>
+}
+.btn-inicio:hover { background: #6ec0e3; }
 
-<div class="barra-inicio">
-  <a class="btn-inicio" href="../index.html">Inicio</a>
-</div>
-<!-- LOGO -->
+/* LOGO IZQUIERDA */
+.logo-lateral { position: fixed; left: 10px; top: 50%; transform: translateY(-50%); }
+.logo-lateral img { width: 50px; }
+
+/* CONTENEDOR */
+.container { width: 80%; max-width: 1100px; margin: 20px auto 40px; }
+
+/* TABS */
+.tabs { display: flex; flex-wrap: wrap; }
+.tab {
+    flex: 1;
+    min-width: 150px;
+    padding: 15px;
+    text-align: center;
+    cursor: pointer;
+    background: white;
+    border-right: 1px solid #ddd;
+    transition: 0.3s;
+    font-weight: bold;
+}
+.tab:hover { background: #e6f2ff; color: #0077cc; }
+.tab.active { background: #e6f2ff; color: #0077cc; border-bottom: 3px solid #0077cc; }
+
+/* CAJAS */
+.box { border: 1px solid #999; padding: 20px; margin-top: 15px; background-color: white; }
+.box h3 { margin-top: 0; color: #2c5d8a; }
+
+/* FILAS Y CAMPOS */
+.row { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 15px; }
+.campo { flex: 1 1 220px; }
+label { font-size: 13px; color: #555; display: block; margin-bottom: 4px; }
+input, select, textarea {
+    width: 100%;
+    padding: 9px;
+    border: 1px solid #999;
+    border-radius: 4px;
+    font-size: 15px;
+    font-family: inherit;
+}
+input[readonly] { background: #eee; color: #555; }
+textarea { resize: vertical; min-height: 70px; }
+
+/* BOTONES */
+.btn {
+    background-color: skyblue;
+    border: none;
+    padding: 10px 20px;
+    cursor: pointer;
+    font-weight: bold;
+    border-radius: 4px;
+}
+.btn:hover { background-color: deepskyblue; }
+.btn:disabled { opacity: .6; cursor: default; }
+
+/* HORARIOS */
+#horarios { margin-top: 16px; }
+.horas { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.hora-btn {
+    background: #fff;
+    border: 1px solid #999;
+    padding: 8px 14px;
+    border-radius: 16px;
+    cursor: pointer;
+    font-size: 14px;
+}
+.hora-btn:hover { border-color: #0077cc; }
+.hora-btn.elegida { background: skyblue; border-color: skyblue; font-weight: bold; }
+#zonaConfirmar { margin-top: 16px; display: none; }
+
+/* TABLA DE CITAS */
+.tabla-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { padding: 10px; text-align: left; border-bottom: 1px solid #e3e3e3; white-space: nowrap; }
+th { background: #eaf6fc; }
+.btn-cancelar { background: #f8d7da; border: 1px solid #c0392b; color: #c0392b;
+                padding: 6px 12px; border-radius: 4px; font-weight: bold; cursor: pointer; }
+.btn-cancelar:hover { background: #f1b0b7; }
+
+/* MENSAJES */
+.mensaje { font-size: 14px; min-height: 18px; margin-top: 10px; }
+.ok { color: #1e8e3e; font-weight: bold; }
+.error { color: #c0392b; font-weight: bold; }
+.nota { font-size: 13px; color: #777; margin-top: 10px; }
+.nota a { color: #0077cc; }
+
+@media (max-width: 700px) {
+    .container { width: 94%; }
+    .logo-lateral { display: none; }
+}
+</style>
+</head>
+
 <body>
 
-<!-- LOGO -->
+<div class="barra-inicio">
+  <a class="btn-inicio" href="portal.html">Volver a mi portal</a>
+</div>
+
 <div class="logo-lateral">
-    <img src="../img/Logoayuda.PNG">
+    <img src="../img/Logoayuda.PNG" alt="Ayuda">
 </div>
 
 <div class="container">
 
     <div class="tabs">
-    <div class="tab" onclick="mostrarSeccion('asignacion')">Asignación de citas</div>
-    <div class="tab" onclick="mostrarSeccion('consulta')">Consulta y Cancelación</div>
-    <div class="tab" onclick="irAPagos()">Pagos</div>
-</div>
+        <div class="tab active" data-seccion="asignacion">Asignación de citas</div>
+        <div class="tab" data-seccion="consulta">Consulta y Cancelación</div>
+        <div class="tab" id="tabPagos">Pagos</div>
+    </div>
 
+    <!-- ASIGNACIÓN -->
     <div id="asignacion">
-    <!-- TODO lo que ya hiciste de asignar citas -->
-</div>
-
-<div id="consulta" style="display:none;">
-    <h3>Resultado de Lista de Citas</h3>
-
-    <table border="1" cellpadding="10">
-        <tr>
-            <th>Fecha-Hora</th>
-            <th>Servicio</th>
-            <th>Acción</th>
-        </tr>
-
-        <tr>
-            <td>22/12/2026 11:30</td>
-            <td>Medicina General</td>
-            <td>
-                <button onclick="cancelarCita()">CANCELAR</button>
-            </td>
-        </tr>
-    </table>
-</div>
-
-<div id="pagos" style="display:none;">
-    <h3>Pagos</h3>
-    <p>Aquí irían los pagos</p>
-</div>
-
-    <div class="box">
-        <h3>Información del afiliado</h3>
-
-        <div class="row">
-            <div>
-                <label>Identificación</label><br>
-                <input type="text">
-            </div>
-
-            <div>
-                <label>Nombres y Apellidos</label><br>
-                <input type="text">
-            </div>
-
-            <div>
-                <label>Celular</label><br>
-                <input type="text">
+        <div class="box">
+            <h3>Información del afiliado</h3>
+            <div class="row">
+                <div class="campo">
+                    <label>Identificación</label>
+                    <input type="text" id="cIdent" readonly>
+                </div>
+                <div class="campo">
+                    <label>Nombres y Apellidos</label>
+                    <input type="text" id="cNombre" readonly>
+                </div>
+                <div class="campo">
+                    <label>Celular</label>
+                    <input type="text" id="cCelular" readonly>
+                </div>
+                <div class="campo">
+                    <label>Correo</label>
+                    <input type="text" id="cCorreo" readonly>
+                </div>
             </div>
         </div>
 
-        <div class="row">
-            <div>
-                <label>Correo</label><br>
-                <input type="text">
+        <div class="box">
+            <h3>Información de Citas</h3>
+            <div class="row">
+                <div class="campo">
+                    <label>Fecha</label>
+                    <input type="date" id="fecha">
+                    <div class="nota">Lun-Vie 07:00 a 17:00 | Sáb 08:00 a 12:00 | Dom cerrado</div>
+                </div>
+                <div class="campo">
+                    <label>Servicio</label>
+                    <select id="servicio" disabled>
+                        <option>Consulta Medicina General</option>
+                    </select>
+                    <div class="nota">Las citas con especialistas las agenda recepción a partir de la remisión de tu médico.</div>
+                </div>
+                <div class="campo">
+                    <label>Motivo de la consulta (opcional)</label>
+                    <textarea id="motivo" maxlength="250" placeholder="Ej: control general"></textarea>
+                </div>
             </div>
 
-            <div style="display:flex; align-items:end;">
-                <button class="btn">Actualizar</button>
+            <button class="btn" id="btnDisponibilidad">Consultar disponibilidad</button>
+
+            <div id="horarios"></div>
+
+            <div id="zonaConfirmar">
+                <div id="textoElegida"></div>
+                <br>
+                <button class="btn" id="btnConfirmar">Confirmar cita</button>
             </div>
+
+            <div class="mensaje" id="mensajeAgendar"></div>
         </div>
     </div>
 
-    <div class="box">
-        <h3>Información de Citas</h3>
-
-        <div class="row">
-            <div>
-                <label>Fecha:</label><br>
-                <input type="date" id="fecha"><br><br>
-
-                <label>Servicio</label><br>
-                <select>
-                    <option>Consulta Medicina General</option>
-                    <option>Odontología</option>
-                    <option>Laboratorio</option>
-                </select>
+    <!-- CONSULTA Y CANCELACIÓN -->
+    <div id="consulta" style="display:none;">
+        <div class="box">
+            <h3>Resultado de Lista de Citas</h3>
+            <div class="mensaje" id="mensajeConsulta"></div>
+            <div class="tabla-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Fecha</th><th>Hora</th><th>Servicio</th>
+                            <th>Médico</th><th>Estado</th><th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody id="cuerpoCitas"></tbody>
+                </table>
             </div>
-
-            <div style="display:flex; flex-direction:column; align-items:flex-start;">
-                <button class="btn" onclick="mostrarHorarios()">Consultar disponibilidad</button>
-
-                <!-- AQUÍ SOLO UNO (ANTES TENÍAS DOS) -->
-                <div id="horarios" style="margin-top:20px;"></div>
-            </div>
+            <div class="nota" id="vacioCitas"></div>
+            <div class="nota">Para cambiar la fecha de una cita, usa el botón Reprogramar en <a href="portal.html#mis-citas">tu portal</a>.</div>
         </div>
     </div>
 
-    <!-- HISTORIAL -->
-    <h3>Mis citas</h3>
-    <div id="listaCitas"></div>
-
 </div>
 
-<div id="pagos" class="seccion" style="display:none;">
-    <h2>Pasarela de pagos</h2>
-
-    <form>
-        <label>Nombre del titular</label>
-        <input type="text" placeholder="Ej: Juan Pérez">
-
-        <label>Número de tarjeta</label>
-        <input type="text" placeholder="XXXX-XXXX-XXXX-XXXX">
-
-        <label>Fecha de vencimiento</label>
-        <input type="month">
-
-        <label>CVV</label>
-        <input type="password" placeholder="123">
-
-        <button type="button">Pagar</button>
-    </form>
-</div>
-
-<!-- SCRIPT -->
 <script>
+const API_URL = "https://mi-proyecto-y2me.onrender.com";
 
-var fechaSeleccionada = "";
-var horaSeleccionada = "";
+// Protección: solo entra un paciente con sesión
+const token = sessionStorage.getItem("token");
+const datosGuardados = sessionStorage.getItem("paciente");
 
-function mostrarHorarios() {
-
-    fechaSeleccionada = document.getElementById("fecha").value;
-
-    if (fechaSeleccionada == "") {
-        alert("Selecciona una fecha");
-        return;
-    }
-
-    document.getElementById("horarios").innerHTML =
-        "Horarios para " + fechaSeleccionada + "<br><br>" +
-        "<button onclick=\"seleccionarHora('8:00 AM')\">8:00 AM</button> " +
-        "<button onclick=\"seleccionarHora('10:00 AM')\">10:00 AM</button> " +
-        "<button onclick=\"seleccionarHora('2:00 PM')\">2:00 PM</button>" +
-        "<br><br><div id='resultado'></div>";
+if (!token || !datosGuardados) {
+    window.location.href = "login.html";
 }
 
-function seleccionarHora(hora) {
-
-    horaSeleccionada = hora;
-
-    document.getElementById("resultado").innerHTML =
-        "Hora elegida: " + hora +
-        "<br><br><button onclick=\"confirmar()\">Confirmar cita</button>";
+function sesionVencida() {
+    sessionStorage.clear();
+    window.location.href = "login.html";
 }
 
-function confirmar() {
-
-    var lista = document.getElementById("listaCitas");
-
-    lista.innerHTML += "<p>Cita: " + fechaSeleccionada + " a las " + horaSeleccionada + "</p>";
-
-    alert("Cita guardada el " + fechaSeleccionada + " a las " + horaSeleccionada);
+// Datos del afiliado, tomados de la sesión
+try {
+    const p = JSON.parse(datosGuardados);
+    document.getElementById("cIdent").value = p.numero_documento || "";
+    document.getElementById("cNombre").value = ((p.nombres || "") + " " + (p.apellidos || "")).trim();
+    document.getElementById("cCelular").value = p.telefono || "";
+    document.getElementById("cCorreo").value = p.correo || "";
+} catch (e) {
+    sesionVencida();
 }
 
-function mostrarSeccion(seccion) {
+// ---------- Pestañas ----------
+function mostrarSeccion(nombre) {
+    document.getElementById("asignacion").style.display = nombre === "asignacion" ? "block" : "none";
+    document.getElementById("consulta").style.display = nombre === "consulta" ? "block" : "none";
 
-    document.getElementById("asignacion").style.display = "none";
-    document.getElementById("consulta").style.display = "none";
-    document.getElementById("pagos").style.display = "none";
+    document.querySelectorAll(".tab[data-seccion]").forEach((tab) => {
+        tab.classList.toggle("active", tab.dataset.seccion === nombre);
+    });
 
-    document.getElementById(seccion).style.display = "block";
-
-    // Quitar activo de todas las pestañas
-    let tabs = document.querySelectorAll(".tab");
-    tabs.forEach(tab => tab.classList.remove("active"));
-
-    // Activar la pestaña seleccionada
-    event.target.classList.add("active");
+    if (nombre === "consulta") cargarCitas();
 }
 
-function cancelarCita() {
+document.querySelectorAll(".tab[data-seccion]").forEach((tab) => {
+    tab.addEventListener("click", () => mostrarSeccion(tab.dataset.seccion));
+});
 
-    var confirmar = confirm("¿Seguro que deseas cancelar la cita?");
-
-    if (confirmar) {
-        alert("Cita cancelada");
-    }
-}
-
-</script>
-
-</body>
-</html>
-
-<script>
-
-var fechaSeleccionada = "";
-var horaSeleccionada = "";
-
-function mostrarHorarios() {
-
-    fechaSeleccionada = document.getElementById("fecha").value;
-
-    if (fechaSeleccionada == "") {
-        alert("Selecciona una fecha");
-        return;
-    }
-
-    document.getElementById("horarios").innerHTML =
-        "Horarios para " + fechaSeleccionada + "<br><br>" +
-        "<button onclick=\"seleccionarHora('8:00 AM')\">8:00 AM</button> " +
-        "<button onclick=\"seleccionarHora('10:00 AM')\">10:00 AM</button> " +
-        "<button onclick=\"seleccionarHora('2:00 PM')\">2:00 PM</button>" +
-        "<br><br><div id='resultado'></div>";
-}
-
-function seleccionarHora(hora) {
-
-    horaSeleccionada = hora;
-
-    document.getElementById("resultado").innerHTML =
-        "Hora elegida: " + hora +
-        "<br><br><button onclick=\"confirmar()\">Confirmar cita</button>";
-}
-
-function confirmar() {
-
-    var lista = document.getElementById("listaCitas");
-
-    lista.innerHTML +=
-    "<p>✅ Cita programada para el <b>" +
-    fechaSeleccionada +
-    "</b> a las <b>" +
-    horaSeleccionada +
-    "</b></p>";
-
-    alert("✅ Cita agendada correctamente.");
-
-    window.location.href="../index.html";
-
-}
-
-function irAPagos() {
+document.getElementById("tabPagos").addEventListener("click", () => {
     window.open("https://www.paypal.com", "_blank");
+});
+
+// ---------- Asignación de citas ----------
+const inputFecha = document.getElementById("fecha");
+const zonaHorarios = document.getElementById("horarios");
+const zonaConfirmar = document.getElementById("zonaConfirmar");
+const textoElegida = document.getElementById("textoElegida");
+const mensajeAgendar = document.getElementById("mensajeAgendar");
+const btnConfirmar = document.getElementById("btnConfirmar");
+
+let fechaSeleccionada = "";
+let horaSeleccionada = "";
+
+inputFecha.min = new Date().toLocaleDateString("en-CA");
+
+function limpiarSeleccion() {
+    horaSeleccionada = "";
+    zonaConfirmar.style.display = "none";
+    textoElegida.textContent = "";
 }
 
+inputFecha.addEventListener("change", () => {
+    zonaHorarios.innerHTML = "";
+    mensajeAgendar.textContent = "";
+    mensajeAgendar.className = "mensaje";
+    limpiarSeleccion();
+});
+
+document.getElementById("btnDisponibilidad").addEventListener("click", async () => {
+    fechaSeleccionada = inputFecha.value;
+    zonaHorarios.innerHTML = "";
+    mensajeAgendar.textContent = "";
+    mensajeAgendar.className = "mensaje";
+    limpiarSeleccion();
+
+    if (!fechaSeleccionada) {
+        mensajeAgendar.className = "mensaje error";
+        mensajeAgendar.textContent = "Selecciona una fecha.";
+        return;
+    }
+
+    mensajeAgendar.textContent = "Consultando horarios...";
+
+    try {
+        const respuesta = await fetch(API_URL + "/horarios-disponibles?fecha=" + fechaSeleccionada, {
+            headers: { "Authorization": "Bearer " + token }
+        });
+        if (respuesta.status === 401) return sesionVencida();
+
+        const horas = await respuesta.json();
+
+        if (!respuesta.ok) {
+            mensajeAgendar.className = "mensaje error";
+            mensajeAgendar.textContent = horas.mensaje || "No se pudieron consultar los horarios";
+            return;
+        }
+
+        mensajeAgendar.textContent = "";
+
+        if (horas.length === 0) {
+            mensajeAgendar.className = "mensaje error";
+            mensajeAgendar.textContent = "No hay horarios libres ese día. Prueba con otra fecha.";
+            return;
+        }
+
+        const titulo = document.createElement("div");
+        titulo.textContent = "Horarios libres para " + fechaSeleccionada + ":";
+        zonaHorarios.appendChild(titulo);
+
+        const contenedor = document.createElement("div");
+        contenedor.className = "horas";
+
+        horas.forEach((hora) => {
+            const boton = document.createElement("button");
+            boton.type = "button";
+            boton.className = "hora-btn";
+            boton.textContent = hora;
+            boton.addEventListener("click", () => {
+                contenedor.querySelectorAll(".hora-btn").forEach((b) => b.classList.remove("elegida"));
+                boton.classList.add("elegida");
+                horaSeleccionada = hora;
+                textoElegida.textContent = "Hora elegida: " + hora + " del " + fechaSeleccionada;
+                zonaConfirmar.style.display = "block";
+            });
+            contenedor.appendChild(boton);
+        });
+
+        zonaHorarios.appendChild(contenedor);
+
+    } catch (error) {
+        mensajeAgendar.className = "mensaje error";
+        mensajeAgendar.textContent = "No se pudo conectar con el servidor";
+    }
+});
+
+btnConfirmar.addEventListener("click", async () => {
+    if (!fechaSeleccionada || !horaSeleccionada) return;
+
+    btnConfirmar.disabled = true;
+    mensajeAgendar.className = "mensaje";
+    mensajeAgendar.textContent = "Guardando...";
+
+    try {
+        const respuesta = await fetch(API_URL + "/mis-citas", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                "Authorization": "Bearer " + token
+            },
+            body: JSON.stringify({
+                fecha: fechaSeleccionada,
+                hora: horaSeleccionada,
+                motivo: document.getElementById("motivo").value.trim()
+            })
+        });
+        if (respuesta.status === 401) return sesionVencida();
+
+        const resultado = await respuesta.json();
+
+        if (respuesta.ok) {
+            mensajeAgendar.className = "mensaje ok";
+            mensajeAgendar.textContent = resultado.mensaje + " — " + resultado.fecha + " a las " +
+                resultado.hora + " con " + resultado.medico + ".";
+            zonaHorarios.innerHTML = "";
+            limpiarSeleccion();
+            document.getElementById("motivo").value = "";
+            inputFecha.value = "";
+        } else {
+            mensajeAgendar.className = "mensaje error";
+            mensajeAgendar.textContent = resultado.mensaje || "No se pudo agendar la cita";
+            if (respuesta.status === 409) {
+                // El horario se ocupó: se vuelve a pedir la lista
+                document.getElementById("btnDisponibilidad").click();
+            }
+        }
+    } catch (error) {
+        mensajeAgendar.className = "mensaje error";
+        mensajeAgendar.textContent = "No se pudo conectar con el servidor";
+    } finally {
+        btnConfirmar.disabled = false;
+    }
+});
+
+// ---------- Consulta y cancelación ----------
+const cuerpoCitas = document.getElementById("cuerpoCitas");
+const vacioCitas = document.getElementById("vacioCitas");
+const mensajeConsulta = document.getElementById("mensajeConsulta");
+const columnas = ["fecha", "hora", "servicio", "medico", "estado"];
+
+async function cargarCitas() {
+    cuerpoCitas.innerHTML = "";
+    vacioCitas.textContent = "Cargando...";
+
+    try {
+        const respuesta = await fetch(API_URL + "/mis-citas", {
+            headers: { "Authorization": "Bearer " + token }
+        });
+        if (respuesta.status === 401) return sesionVencida();
+
+        const citas = await respuesta.json();
+
+        if (!respuesta.ok) {
+            vacioCitas.textContent = citas.mensaje || "No se pudieron cargar tus citas";
+            return;
+        }
+
+        if (citas.length === 0) {
+            vacioCitas.textContent = "Todavía no tienes citas.";
+            return;
+        }
+
+        vacioCitas.textContent = "";
+
+        citas.forEach((cita) => {
+            const tr = document.createElement("tr");
+
+            columnas.forEach((campo) => {
+                const td = document.createElement("td");
+                td.textContent = cita[campo] || (campo === "medico" ? "Por asignar" : "");
+                tr.appendChild(td);
+            });
+
+            const tdAccion = document.createElement("td");
+            if (cita.estado !== "Cancelada" && cita.estado !== "Atendida") {
+                const boton = document.createElement("button");
+                boton.className = "btn-cancelar";
+                boton.textContent = "CANCELAR";
+                boton.addEventListener("click", () => cancelarCita(cita));
+                tdAccion.appendChild(boton);
+            }
+            tr.appendChild(tdAccion);
+
+            cuerpoCitas.appendChild(tr);
+        });
+
+    } catch (error) {
+        vacioCitas.textContent = "No se pudo conectar con el servidor";
+    }
+}
+
+async function cancelarCita(cita) {
+    const seguro = confirm("¿Seguro que deseas cancelar la cita del " + cita.fecha + " a las " + cita.hora + "?");
+    if (!seguro) return;
+
+    mensajeConsulta.className = "mensaje";
+    mensajeConsulta.textContent = "Cancelando...";
+
+    try {
+        const respuesta = await fetch(API_URL + "/mis-citas/" + cita.id_cita + "/cancelar", {
+            method: "PUT",
+            headers: { "Authorization": "Bearer " + token }
+        });
+        if (respuesta.status === 401) return sesionVencida();
+
+        const resultado = await respuesta.json();
+
+        mensajeConsulta.className = respuesta.ok ? "mensaje ok" : "mensaje error";
+        mensajeConsulta.textContent = resultado.mensaje || (respuesta.ok ? "Cita cancelada" : "No se pudo cancelar");
+        cargarCitas();
+
+    } catch (error) {
+        mensajeConsulta.className = "mensaje error";
+        mensajeConsulta.textContent = "No se pudo conectar con el servidor";
+    }
+}
 </script>
+
 </body>
 </html>
