@@ -32,16 +32,25 @@ app.post('/pacientes', async (req, res) => {
             return res.status(400).json({ mensaje: 'El correo no tiene un formato válido' });
         }
 
+        if (!contrasena || contrasena.length < 6) {
+            return res.status(400).json({ mensaje: 'La contraseña debe tener mínimo 6 caracteres' });
+        }
+
+        const contrasenaCifrada = await bcrypt.hash(contrasena, 10);
+
         const [resultado] = await conexion.query(
             `INSERT INTO pacientes
             (tipo_documento, numero_documento, nombres, apellidos, fecha_nacimiento, sexo, telefono, correo, direccion, municipio, contrasena)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            [tipo_documento, numero_documento, nombres, apellidos, fecha_nacimiento, sexo, telefono, correo, direccion, municipio, contrasena]
+            [tipo_documento, numero_documento, nombres, apellidos, fecha_nacimiento, sexo, telefono, correo, direccion, municipio, contrasenaCifrada]
         );
 
         res.status(201).json({ mensaje: 'Paciente registrado', id: resultado.insertId });
 
     } catch (error) {
+        if (error.code === 'ER_DUP_ENTRY') {
+            return res.status(409).json({ mensaje: 'Ya existe un paciente con esos datos' });
+        }
         console.error(error);
         res.status(500).json({ mensaje: 'Error al registrar paciente', error: error.message });
     }
