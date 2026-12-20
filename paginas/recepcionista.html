@@ -7,7 +7,8 @@
   <title>Recepción - ProSalud</title>
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #333; background: #f2f7fb; }
+    body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #333; background: #f2f7fb;
+           -webkit-text-size-adjust: 100%; }
     .header { background: #87CEEB; display: flex; justify-content: space-between;
               align-items: center; padding: 12px 20px; flex-wrap: wrap; gap: 10px; }
     .logo { background: #1e4f9c; color: #fff; font-weight: bold; padding: 8px 14px; border-radius: 4px; }
@@ -57,6 +58,38 @@
     .btn-guardar { background: #87CEEB; }
     .btn-cancelar { background: #ddd; }
     .mensaje-modal { font-size: 14px; min-height: 18px; margin-top: 8px; }
+
+    /* ===== Tablet ===== */
+    @media (max-width: 1024px) {
+      main { margin: 16px auto; }
+      th, td { padding: 8px; font-size: 13px; white-space: normal; }
+    }
+
+    /* ===== Celular: cada fila se convierte en una tarjeta ===== */
+    @media (max-width: 700px) {
+      h1 { font-size: 21px; }
+      .header { padding: 10px 14px; }
+      main { padding: 0 12px; }
+      .tarjeta { padding: 14px; }
+      input, select { font-size: 16px; }
+      button { min-height: 44px; }
+      .filtros { grid-template-columns: 1fr; }
+      .botones { width: 100%; }
+      .botones button { flex: 1; }
+
+      table, tbody, tr, td { display: block; width: 100%; }
+      thead { display: none; }
+      tr { border: 1px solid #d5e6f0; border-radius: 10px; padding: 4px 12px;
+           margin-bottom: 12px; background: #fbfdff; }
+      td { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+           padding: 8px 0; border-bottom: 1px solid #eef2f5; text-align: right;
+           word-break: break-word; }
+      td:last-child { border-bottom: none; }
+      td::before { content: attr(data-label); font-weight: bold; color: #555;
+                   text-align: left; flex: 0 0 38%; }
+
+      .modal { padding: 18px; }
+    }
   </style>
 </head>
 <body>
@@ -230,6 +263,8 @@
     const vacioRemisiones = document.getElementById("vacioRemisiones");
     const columnasRemisiones = ["fecha_remision", "paciente", "numero_documento", "telefono",
                                 "especialidad", "motivo", "medico_remite"];
+    const titulosRemisiones = ["Fecha", "Paciente", "Documento", "Teléfono",
+                               "Especialidad", "Motivo", "Remite"];
 
     async function cargarRemisiones() {
       cuerpoRemisiones.innerHTML = "";
@@ -257,13 +292,15 @@
 
         remisiones.forEach((r) => {
           const tr = document.createElement("tr");
-          columnasRemisiones.forEach((campo) => {
+          columnasRemisiones.forEach((campo, i) => {
             const td = document.createElement("td");
+            td.dataset.label = titulosRemisiones[i];
             td.textContent = r[campo] ?? "";
             tr.appendChild(td);
           });
 
           const tdAccion = document.createElement("td");
+          tdAccion.dataset.label = "Acción";
           const boton = document.createElement("button");
           boton.className = "btn-agendar";
           boton.textContent = "Agendar";
@@ -388,6 +425,8 @@
     const total = document.getElementById("total");
     const columnas = ["fecha", "hora", "nombre", "identificacion", "celular",
                       "servicio", "medico", "estado", "canal"];
+    const titulosCitas = ["Fecha", "Hora", "Paciente", "Documento", "Celular",
+                          "Servicio", "Médico", "Estado", "Canal"];
 
     async function cargarCitas() {
       cuerpo.innerHTML = "";
@@ -427,13 +466,15 @@
 
         citas.forEach((cita) => {
           const tr = document.createElement("tr");
-          columnas.forEach((campo) => {
+          columnas.forEach((campo, i) => {
             const td = document.createElement("td");
+            td.dataset.label = titulosCitas[i];
             td.textContent = cita[campo] ?? "";
             tr.appendChild(td);
           });
 
           const tdAccion = document.createElement("td");
+          tdAccion.dataset.label = "Acción";
           const boton = document.createElement("button");
           boton.className = "btn-reprog";
           boton.textContent = "Reprogramar";
