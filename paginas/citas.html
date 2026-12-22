@@ -14,6 +14,7 @@ body {
     background-color: #f5f5f5;
     margin: 0;
     color: #333;
+    -webkit-text-size-adjust: 100%;
 }
 
 /* BOTÓN INICIO */
@@ -115,9 +116,32 @@ th { background: #eaf6fc; }
 .nota { font-size: 13px; color: #777; margin-top: 10px; }
 .nota a { color: #0077cc; }
 
-@media (max-width: 700px) {
+/* ===== Tablet y celular en horizontal: cada cita se convierte en una tarjeta ===== */
+@media (max-width: 900px) {
     .container { width: 94%; }
     .logo-lateral { display: none; }
+
+    table, tbody, tr, td { display: block; width: 100%; }
+    thead { display: none; }
+    tr { border: 1px solid #d5e6f0; border-radius: 10px; padding: 4px 12px;
+         margin-bottom: 12px; background: #fbfdff; }
+    td { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+         padding: 8px 0; border-bottom: 1px solid #eef2f5; text-align: right;
+         white-space: normal; word-break: break-word; }
+    td:last-child { border-bottom: none; }
+    td::before { content: attr(data-label); font-weight: bold; color: #555;
+                 text-align: left; flex: 0 0 38%; }
+}
+
+/* ===== Celular ===== */
+@media (max-width: 700px) {
+    .box { padding: 14px; }
+    .tab { flex: 1 1 100%; border-right: none; border-bottom: 1px solid #ddd; }
+    input, select, textarea { font-size: 16px; }
+    button, .btn-inicio { min-height: 44px; }
+    .btn-inicio { display: inline-flex; align-items: center; }
+    .hora-btn { min-height: 44px; padding: 8px 16px; }
+    #btnDisponibilidad, #btnConfirmar { width: 100%; }
 }
 </style>
 </head>
@@ -415,6 +439,7 @@ const cuerpoCitas = document.getElementById("cuerpoCitas");
 const vacioCitas = document.getElementById("vacioCitas");
 const mensajeConsulta = document.getElementById("mensajeConsulta");
 const columnas = ["fecha", "hora", "servicio", "medico", "estado"];
+const titulosColumnas = ["Fecha", "Hora", "Servicio", "Médico", "Estado"];
 
 async function cargarCitas() {
     cuerpoCitas.innerHTML = "";
@@ -443,13 +468,15 @@ async function cargarCitas() {
         citas.forEach((cita) => {
             const tr = document.createElement("tr");
 
-            columnas.forEach((campo) => {
+            columnas.forEach((campo, i) => {
                 const td = document.createElement("td");
+                td.dataset.label = titulosColumnas[i];
                 td.textContent = cita[campo] || (campo === "medico" ? "Por asignar" : "");
                 tr.appendChild(td);
             });
 
             const tdAccion = document.createElement("td");
+            tdAccion.dataset.label = "Acción";
             if (cita.estado !== "Cancelada" && cita.estado !== "Atendida") {
                 const boton = document.createElement("button");
                 boton.className = "btn-cancelar";

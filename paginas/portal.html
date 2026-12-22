@@ -7,7 +7,8 @@
   <title>Portal ProSalud</title>
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #333; background: #fff; }
+    body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #333; background: #fff;
+           -webkit-text-size-adjust: 100%; }
 
     /* Encabezado azul claro */
     .header { background: #87CEEB; display: flex; justify-content: space-between;
@@ -75,7 +76,7 @@
                  align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
     #fondoCita.activo { display: flex; }
     .modal { background: #fff; padding: 24px; border-radius: 14px; width: 100%; max-width: 400px;
-             box-shadow: 0 8px 24px rgba(0,0,0,.3); }
+             box-shadow: 0 8px 24px rgba(0,0,0,.3); max-height: 95vh; overflow-y: auto; }
     .modal h3 { margin: 0 0 6px; font-size: 18px; }
     .modal .detalle { color: #555; font-size: 14px; margin-bottom: 14px; }
     .modal .campo { margin-bottom: 12px; }
@@ -104,6 +105,37 @@
                            background: #87CEEB; margin-left: 6px; font-weight: normal; }
     .item-trat .linea { color: #555; font-size: 14px; margin-top: 4px; }
     .sin-trat { color: #777; font-size: 14px; padding: 10px 0; }
+
+    /* ===== Tablet y celular en horizontal: cada cita se convierte en una tarjeta ===== */
+    @media (max-width: 900px) {
+      .tabla-citas, .tabla-citas tbody, .tabla-citas tr, .tabla-citas td { display: block; width: 100%; }
+      .tabla-citas thead { display: none; }
+      .tabla-citas tr { border: 1px solid #d5e6f0; border-radius: 10px; padding: 4px 12px;
+                        margin-bottom: 12px; background: #fbfdff; }
+      .tabla-citas td { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+                        padding: 8px 0; border-bottom: 1px solid #eef2f5; text-align: right;
+                        white-space: normal; word-break: break-word; }
+      .tabla-citas td:last-child { border-bottom: none; }
+      .tabla-citas td::before { content: attr(data-label); font-weight: bold; color: #555;
+                                text-align: left; flex: 0 0 38%; }
+    }
+
+    /* ===== Celular ===== */
+    @media (max-width: 700px) {
+      .header { padding: 10px 14px; }
+      .info-bar { padding: 10px 14px; gap: 10px 18px; }
+      .info-bar div { flex: 1 1 100%; margin-left: 0 !important; }
+      .breadcrumb { padding: 8px 14px; }
+      .contenedor { padding: 20px 14px; gap: 20px; }
+      .saludo h1 { font-size: 24px; }
+      .servicios, .mis-citas, .mis-trat { padding-left: 14px; padding-right: 14px; }
+      .grid { grid-template-columns: 1fr; }
+      .lista-trat { grid-template-columns: 1fr; }
+      button, .btn-inicio { min-height: 44px; }
+      .btn-inicio { display: inline-flex; align-items: center; }
+      .modal input, .modal select { font-size: 16px; }
+      .modal { padding: 18px; }
+    }
   </style>
 </head>
 <body>
@@ -240,6 +272,7 @@
     const mensajeCitas = document.getElementById('mensajeCitas');
     const avisoCitas = document.getElementById('avisoCitas');
     const columnasCitas = ['fecha', 'hora', 'servicio', 'medico', 'estado'];
+    const titulosCitas = ['Fecha', 'Hora', 'Servicio', 'Médico', 'Estado'];
 
     async function cargarCitas() {
       cuerpoCitas.innerHTML = '';
@@ -272,13 +305,15 @@
 
         citas.forEach((cita) => {
           const tr = document.createElement('tr');
-          columnasCitas.forEach((campo) => {
+          columnasCitas.forEach((campo, i) => {
             const td = document.createElement('td');
+            td.dataset.label = titulosCitas[i];
             td.textContent = cita[campo] || (campo === 'medico' ? 'Por asignar' : '');
             tr.appendChild(td);
           });
 
           const tdAccion = document.createElement('td');
+          tdAccion.dataset.label = 'Acción';
           if (cita.estado !== 'Cancelada' && cita.estado !== 'Atendida') {
             const boton = document.createElement('button');
             boton.className = 'btn-reprog';
